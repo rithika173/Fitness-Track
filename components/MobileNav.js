@@ -15,11 +15,12 @@ function Tab({ to, label }) {
 
 function MobileNav() {
   return (
-    <div className="md:hidden fixed bottom-2 left-2 right-2 z-20 bg-white/90 dark:bg-white/10 backdrop-blur-lg border border-gray-200 dark:border-white/20 rounded-2xl shadow-lg flex gap-2 px-2">
+    <div className="md:hidden fixed bottom-2 left-2 right-2 z-20 bg-white/90 dark:bg-white/10 backdrop-blur-lg border border-gray-200 dark:border-white/20 rounded-2xl shadow-lg flex gap-1 px-1">
       <Tab to="/" label="Home" />
       <Tab to="/workouts" label="Work" />
+      <Tab to="/nutrition" label="Food" />
+      <Tab to="/mood" label="Mood" />
       <Tab to="/goals" label="Goals" />
-      <Tab to="/profile" label="Profile" />
     </div>
   );
 }

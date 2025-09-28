@@ -19,7 +19,7 @@ function Signup() {
     setError('');
     setLoading(true);
     try {
-      const res = await signup({ name, email, password });
+      const res = await signup({ name, email, password, height: Number(height), weight: Number(weight) });
       // Save initial BMI-related data to user store
       try {
         const userData = {

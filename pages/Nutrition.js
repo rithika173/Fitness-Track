@@ -1,34 +1,71 @@
 import React, { useEffect, useState } from 'react';
-
-const STORAGE_KEY = 'ft_nutrition';
+import { getNutrition, createNutrition, updateNutrition, deleteNutrition } from '../services/nutrition';
 
 function Nutrition() {
   const [items, setItems] = useState([]);
-  const [form, setForm] = useState({ id: null, meal: 'Breakfast', calories: 400, protein: 20, carbs: 50, fat: 15, notes: '' });
+  const [form, setForm] = useState({ id: null, meal: 'Breakfast', food: '', calories: 400, protein: 20, carbs: 50, fat: 15, notes: '' });
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) setItems(JSON.parse(raw));
+    loadNutrition();
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items]);
-
-  const resetForm = () => setForm({ id: null, meal: 'Breakfast', calories: 400, protein: 20, carbs: 50, fat: 15, notes: '' });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (form.id) {
-      setItems(prev => prev.map(it => (it.id === form.id ? { ...form } : it)));
-    } else {
-      setItems(prev => [{ ...form, id: Date.now().toString(), date: new Date().toISOString() }, ...prev]);
+  const loadNutrition = async () => {
+    try {
+      setLoading(true);
+      const nutrition = await getNutrition();
+      setItems(nutrition);
+    } catch (error) {
+      console.error('Failed to load nutrition:', error);
+    } finally {
+      setLoading(false);
     }
-    resetForm();
   };
 
-  const editItem = (it) => setForm({ id: it.id, meal: it.meal, calories: it.calories, protein: it.protein, carbs: it.carbs, fat: it.fat, notes: it.notes || '' });
-  const removeItem = (id) => setItems(prev => prev.filter(it => it.id !== id));
+  const resetForm = () => setForm({ id: null, meal: 'Breakfast', food: '', calories: 400, protein: 20, carbs: 50, fat: 15, notes: '' });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      if (form.id) {
+        await updateNutrition(form.id, {
+          meal: form.meal,
+          food: form.food,
+          calories: form.calories,
+          protein: form.protein,
+          carbs: form.carbs,
+          fat: form.fat,
+          notes: form.notes,
+          date: new Date().toISOString().split('T')[0]
+        });
+      } else {
+        await createNutrition({
+          meal: form.meal,
+          food: form.food,
+          calories: form.calories,
+          protein: form.protein,
+          carbs: form.carbs,
+          fat: form.fat,
+          notes: form.notes,
+          date: new Date().toISOString().split('T')[0]
+        });
+      }
+      await loadNutrition();
+      resetForm();
+    } catch (error) {
+      console.error('Failed to save nutrition:', error);
+    }
+  };
+
+  const editItem = (it) => setForm({ id: it.id, meal: it.meal, food: it.food, calories: it.calories, protein: it.protein, carbs: it.carbs, fat: it.fat, notes: it.notes || '' });
+  const removeItem = async (id) => {
+    try {
+      await deleteNutrition(id);
+      await loadNutrition();
+    } catch (error) {
+      console.error('Failed to delete nutrition:', error);
+    }
+  };
 
   const totals = items.reduce((acc, it) => ({
     calories: acc.calories + (Number(it.calories) || 0),
@@ -43,7 +80,7 @@ function Nutrition() {
         <div className="glass-card p-5">
           <h2 className="text-xl font-semibold gradient-text mb-4">Nutrition</h2>
           <form onSubmit={handleSubmit} className="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
-            <div className="md:col-span-2">
+            <div>
               <label className="block text-black dark:text-white/80 mb-1">Meal</label>
               <select value={form.meal} onChange={(e)=>setForm(f=>({ ...f, meal: e.target.value }))} className="w-full rounded-xl bg-white dark:bg-white/10 border border-gray-300 dark:border-white/20 px-3 py-2 text-black dark:text-white">
                 <option>Breakfast</option>
@@ -51,6 +88,10 @@ function Nutrition() {
                 <option>Dinner</option>
                 <option>Snack</option>
               </select>
+            </div>
+            <div>
+              <label className="block text-black dark:text-white/80 mb-1">Food</label>
+              <input type="text" value={form.food} onChange={(e)=>setForm(f=>({ ...f, food: e.target.value }))} placeholder="e.g., Chicken Breast" className="w-full rounded-xl bg-white dark:bg-white/10 border border-gray-300 dark:border-white/20 px-3 py-2 text-black dark:text-white" />
             </div>
             <div>
               <label className="block text-black dark:text-white/80 mb-1">Calories</label>
@@ -82,11 +123,12 @@ function Nutrition() {
           <h3 className="text-lg font-semibold gradient-text mb-3">Today</h3>
           <div className="text-black dark:text-white/90 mb-3">Total: {totals.calories} kcal · P {totals.protein}g · C {totals.carbs}g · F {totals.fat}g</div>
           <div className="space-y-3">
-            {items.length === 0 && <div className="text-black dark:text-white/70">No meals yet.</div>}
-            {items.map(it => (
+            {loading && <div className="text-black dark:text-white/70">Loading nutrition...</div>}
+            {!loading && items.length === 0 && <div className="text-black dark:text-white/70">No meals yet.</div>}
+            {!loading && items.map(it => (
               <div key={it.id} className="flex flex-col md:flex-row md:items-center md:justify-between bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-xl p-3 gap-2">
                 <div className="text-black dark:text-white/90">
-                  <div className="font-semibold">{it.meal} · {it.calories} kcal</div>
+                  <div className="font-semibold">{it.meal} · {it.food} · {it.calories} kcal</div>
                   <div className="text-black/70 dark:text-white/70 text-sm">P {it.protein}g · C {it.carbs}g · F {it.fat}g · {new Date(it.date).toLocaleString()} {it.notes ? `· ${it.notes}` : ''}</div>
                 </div>
                 <div className="flex gap-2">

@@ -1,3 +1,5 @@
+// Note: This gamification service still uses localStorage for now
+// In a full implementation, it would fetch data from the database APIs
 const KEYS = {
   workouts: 'ft_workouts',
   nutrition: 'ft_nutrition',

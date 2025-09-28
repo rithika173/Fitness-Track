@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import Header from '../components/Header';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import { computeGamificationSummary } from '../services/gamification';
 
 const STORAGE_KEY = 'ft_user_data';
 
 function Dashboard() {
+  const { user } = useAuth();
   const [userData, setUserData] = useState({
-    name: 'Alex Johnson',
-    photo: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&h=150&fit=crop&crop=face',
-    height: 175,
+    name: user?.name || 'User',
+    height: user?.height || null,
+    weight: user?.weight || null,
     steps: 8420,
     targetSteps: 10000,
     calories: 1850,
@@ -18,7 +20,6 @@ function Dashboard() {
     targetActiveMinutes: 60,
     waterIntake: 6,
     targetWater: 8,
-    weight: 72.5,
     weightChange: -1.2,
     streak: 7,
     weeklyData: [65, 68, 67, 69, 71, 70, 72.5]
@@ -29,14 +30,24 @@ function Dashboard() {
   };
 
   useEffect(() => {
+    if (user) {
+      console.log('User data from auth context:', user);
+      setUserData(prev => ({
+        ...prev,
+        name: user.name,
+        height: user.height,
+        weight: user.weight
+      }));
+    }
+  }, [user]);
+
+  useEffect(() => {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
         setUserData(prev => ({ ...prev, ...parsed }));
       } catch {}
-    } else {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(userData));
     }
   }, []);
 
@@ -47,9 +58,12 @@ function Dashboard() {
   const bmi = (() => {
     const h = Number(userData.height);
     const w = Number(userData.weight);
+    console.log('BMI calculation - Height:', h, 'Weight:', w);
     if (!h || !w) return null;
     const m = h / 100;
-    return +(w / (m * m)).toFixed(1);
+    const bmiValue = +(w / (m * m)).toFixed(1);
+    console.log('Calculated BMI:', bmiValue);
+    return bmiValue;
   })();
 
   const bmiStatus = (() => {
